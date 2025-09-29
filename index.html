@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rifa Solidária - FSY (R$10)</title>
+  <style>
+    body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial; margin:0;background:#f9fafb;color:#111}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px}
+    .card{background:white;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,0.06);padding:18px}
+    h1{margin:0;font-size:24px;color:#6d28d9;text-align:center}
+    h2{font-size:16px;color:#374151;text-align:center;margin-top:6px}
+    .numbers-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+    .num{padding:10px;border-radius:8px;border:1px solid #e5e7eb;background:white;text-align:center;cursor:pointer;font-weight:600}
+    .num.sold{background:#f3f4f6;color:#9ca3af;text-decoration:line-through;cursor:not-allowed}
+    .num.selected{background:#6d28d9;color:white}
+    .controls{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap}
+    input{padding:8px;border:1px solid #d1d5db;border-radius:8px;width:100%}
+    .price-box{margin-top:16px;padding:10px;background:#d1fae5;border:1px solid #10b981;color:#065f46;font-weight:600;border-radius:8px;text-align:center}
+    .pix-box{margin-top:12px;padding:10px;background:#e0e7ff;border:1px solid #6366f1;color:#312e81;font-weight:600;border-radius:8px;text-align:center}
+    .btn{padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+    .btn-primary{background:#6d28d9;color:white}
+    .btn-ghost{background:transparent;border:1px solid #d1d5db}
+    .whatsapp{display:inline-block;margin-top:14px;padding:10px 14px;background:#25D366;color:white;border-radius:8px;text-decoration:none}
+    footer{margin-top:20px;font-size:12px;color:#6b7280;text-align:center}
+    .notice{font-size:13px;color:#374151;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>✨ Participe da Rifa Solidária e concorra a R$500! ✨</h1>
+      <h2>Organizador: Kauam Gabriel Martins 2</h2>
+
+      <div class="numbers-grid" id="grid"></div>
+
+      <div class="controls">
+        <button class="btn btn-ghost" onclick="clearSelection()">Limpar seleção</button>
+        <button class="btn btn-primary" onclick="showDetails()">Confirmar escolha (ver total)</button>
+      </div>
+
+      <div style="margin-top:20px">
+        <label>Seu nome:</label>
+        <input id="buyerName" type="text" placeholder="Seu nome completo">
+        <label>Contato:</label>
+        <input id="buyerContact" type="text" placeholder="WhatsApp ou email">
+      </div>
+
+      <div id="detailsBox" style="margin-top:16px;display:none"></div>
+
+      <div class="price-box">💰 Valor: R$10,00 (cada número)</div>
+      <div class="pix-box">📲 Chave PIX (CPF): <strong id="pixKey">15544861900</strong></div>
+
+      <div style="margin-top:12px">
+        <button class="btn btn-primary" onclick="confirmPurchase()">🔒 Confirmar compra</button>
+      </div>
+
+      <a class="whatsapp" id="waLink" href="https://wa.me/5545999658547" target="_blank">📲 Enviar comprovante no WhatsApp</a>
+
+      <p class="notice">Ao confirmar, os números escolhidos ficam marcados como vendidos e não podem ser mais selecionados.</p>
+
+      <footer>
+        Após pagar, envie o comprovante no WhatsApp para <strong>(45) 99965-8547</strong>.<br>
+        Site oficial: <a href="https://kauamgabrielmartins2.github.io/Rifa-fsy/" target="_blank">kauamgabrielmartins2.github.io/Rifa-fsy/</a>
+      </footer>
+    </div>
+  </div>
+
+<script>
+const NUMBERS = Array.from({length:100}, (_,i) => (i===99? "00": String(i+1).padStart(2,"0")));
+const PRICE = 10;
+const grid = document.getElementById("grid");
+const detailsBox = document.getElementById("detailsBox");
+let selected = [];
+
+let soldMap = {};
+try {
+  const raw = localStorage.getItem("rifa_sold_map_v2");
+  if(raw) soldMap = JSON.parse(raw);
+} catch(e){ soldMap = {}; }
+
+function renderGrid(){
+  grid.innerHTML = "";
+  NUMBERS.forEach(num=>{
+    const div = document.createElement("div");
+    div.className = "num";
+    div.textContent = num;
+    if(soldMap[num]) {
+      div.classList.add("sold");
+      div.title = `Vendido por ${soldMap[num].name || '---'}`;
+    } else {
+      div.onclick = ()=> toggleSelect(num);
+    }
+    grid.appendChild(div);
+  });
+}
+function toggleSelect(num){
+  if(soldMap[num]) return;
+  const idx = selected.indexOf(num);
+  if(idx>=0) selected.splice(idx,1); else selected.push(num);
+  updateUI();
+}
+function updateUI(){
+  Array.from(grid.children).forEach(div=>{
+    const n = div.textContent.trim();
+    div.classList.remove("selected");
+    if(selected.includes(n)) div.classList.add("selected");
+  });
+}
+function clearSelection(){ selected=[]; updateUI(); detailsBox.style.display='none' }
+
+function showDetails(){
+  if(selected.length===0){ alert("Selecione pelo menos um número."); return; }
+  const total = selected.length * PRICE;
+  detailsBox.style.display = 'block';
+  detailsBox.innerHTML = `<p><strong>Números escolhidos:</strong> ${selected.join(", ")}</p>
+                           <p><strong>Total a pagar:</strong> R$${total.toFixed(2)}</p>`;
+}
+
+function confirmPurchase(){
+  const name = document.getElementById("buyerName").value.trim();
+  const contact = document.getElementById("buyerContact").value.trim();
+  if(selected.length === 0){ alert("Selecione pelo menos um número antes de confirmar."); return; }
+  if(!name || !contact){ alert("Informe seu nome e contato antes de confirmar."); return; }
+  const total = (selected.length * PRICE).toFixed(2);
+  const now = new Date().toISOString();
+  const purchase = { numbers:[...selected], name, contact, total, time: now };
+  purchase.numbers.forEach(n=>{
+    soldMap[n] = { name: purchase.name, contact: purchase.contact, time: now, total: purchase.total };
+  });
+  localStorage.setItem("rifa_sold_map_v2", JSON.stringify(soldMap));
+  selected = [];
+  renderGrid();
+  detailsBox.style.display='none';
+  alert("Compra confirmada! Os números escolhidos foram bloqueados.");
+}
+
+renderGrid();
+</script>
+</body>
+</html>
